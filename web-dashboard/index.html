@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Water Quality Index Analyzer</title>
+    <link rel="stylesheet" href="style.css?v=13">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-animation"></div>
+    
+    <main class="dashboard-container">
+        <!-- Hero Section -->
+        <header class="hero">
+            <div class="hero-content">
+                <div class="logo"><i class="fa-solid fa-droplet"></i> AquaAI</div>
+                <h1 class="hero-title">Real-Time <span>Water Quality</span></h1>
+                <p class="hero-subtitle">Comprehensive 8-Parameter Analysis with AI Explanations</p>
+            </div>
+        </header>
+
+        <section class="dashboard-grid">
+            <!-- Input & Data Source Panel -->
+            <div class="glass-card panel-input" id="panel-input">
+                <div class="panel-header">
+                    <h2><i class="fa-brands fa-usb"></i> Arduino Stream</h2>
+                    <div class="status-indicator disconnected" id="connection-status">
+                        <span class="dot"></span> Disconnected
+                    </div>
+                </div>
+
+                <div class="arduino-panel">
+                    <button id="connect-btn" class="glow-button connect">
+                        <span class="btn-text">Connect Arduino</span>
+                        <i class="fa-solid fa-plug"></i>
+                    </button>
+                    <button id="disconnect-btn" class="glow-button disconnect hidden">
+                        <span class="btn-text">Disconnect Stream</span>
+                        <i class="fa-solid fa-plug-circle-xmark"></i>
+                    </button>
+
+                    <div id="serial-terminal" class="serial-terminal">
+                        > Hardware terminal ready...
+                    </div>
+                </div>
+
+                <div class="panel-header" style="margin-top: 1.5rem;">
+                    <h2><i class="fa-solid fa-sliders"></i> All Parameters</h2>
+                </div>
+                
+                <div class="input-grid">
+                    <div class="input-group highlight-param">
+                        <input type="number" id="param-temp" required step="0.1" placeholder=" " value="22.5">
+                        <label for="param-temp">Temp (°C) 🔗</label>
+                    </div>
+                    <div class="input-group highlight-param">
+                        <input type="number" id="param-clarity" required step="0.1" placeholder=" " value="85.0">
+                        <label for="param-clarity">Clarity (%) 🔗</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="param-ph" required step="0.1" placeholder=" " value="7.2">
+                        <label for="param-ph">pH Level</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="param-do" required step="0.1" placeholder=" " value="8.5">
+                        <label for="param-do">DO (mg/L)</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="param-tds" required step="1" placeholder=" " value="250">
+                        <label for="param-tds">TDS (mg/L)</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="param-bod" required step="0.1" placeholder=" " value="2.0">
+                        <label for="param-bod">BOD (mg/L)</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="param-nitrates" required step="0.1" placeholder=" " value="1.5">
+                        <label for="param-nitrates">Nitrates (mg/L)</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="number" id="param-conductivity" required step="1" placeholder=" " value="400">
+                        <label for="param-conductivity">Conductivity</label>
+                    </div>
+                </div>
+                
+                <button id="calculate-btn" class="glow-button" style="margin-top: 1rem;">
+                    <span class="btn-text">Manually Calculate WQI</span>
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </button>
+            </div>
+
+            <!-- Main Result -->
+            <div class="glass-card panel-result">
+                <div class="result-header">
+                    <h2>Overall Quality</h2>
+                    <div class="status-badge" id="status-badge">Ready</div>
+                </div>
+                <div class="wqi-display">
+                    <div class="wqi-circle">
+                        <svg viewBox="0 0 100 100">
+                            <circle class="circle-bg" cx="50" cy="50" r="45"></circle>
+                            <circle class="circle-progress" id="wqi-circle-progress" cx="50" cy="50" r="45"></circle>
+                        </svg>
+                        <div class="wqi-value-container">
+                            <span class="wqi-label">WQI SCORE</span>
+                            <span class="wqi-score" id="wqi-score">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trend Chart -->
+            <div class="glass-card panel-chart-trend" style="position: relative; min-height: 300px;">
+                <h2>WQI Trend (Real-Time)</h2>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Radar Chart -->
+            <div class="glass-card panel-chart-radar" style="position: relative; min-height: 300px;">
+                <h2>Parameter Footprint</h2>
+                <div class="chart-container">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI WATER INTELLIGENCE ENGINE -->
+        <section class="ai-engine-container">
+            <div class="glass-card panel-ai">
+                <div class="ai-header">
+                    <h2><i class="fa-solid fa-network-wired"></i> AI Water Intelligence Engine</h2>
+                    <div class="ai-confidence" title="Calculated Machine Learning Confidence Factor">
+                        <i class="fa-solid fa-shield-halved"></i> Confidence: <span id="ai-confidence-score">--%</span>
+                    </div>
+                </div>
+                
+                <div class="ai-grid">
+                    <!-- 1. Executive Summary -->
+                    <div class="ai-summary-box">
+                        <h3><i class="fa-solid fa-robot"></i> Executive Summary</h3>
+                        <p id="ai-summary-text" class="typing-text">Run analysis or stream data to generate NLP interpretation.</p>
+                    </div>
+                    
+                    <!-- 3. Usability -->
+                    <div class="ai-usage-box">
+                        <h3><i class="fa-solid fa-map-location-dot"></i> Usability Recommendations</h3>
+                        <ul id="ai-usage-list" class="usage-list">
+                            <li style="color:var(--text-muted); font-style:italic; border:none; justify-content:center;">Awaiting data sequence</li>
+                        </ul>
+                    </div>
+
+                    <!-- 2. Parameter Breakdowns -->
+                    <div class="ai-params-box">
+                        <h3><i class="fa-solid fa-vial-circle-check"></i> Parameter Diagnostic & Risks</h3>
+                        <div id="ai-params-list" class="params-analysis-list">
+                             <div class="empty" style="text-align:center; padding: 2rem; color:var(--text-muted);">
+                                 No parameter footprint recorded yet.
+                             </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 5. Predictive Insight -->
+                    <div class="ai-prediction-box">
+                        <h3><i class="fa-solid fa-crystal-ball"></i> Predictive Analytics Forecast</h3>
+                        <p id="ai-prediction-text" class="prediction-text">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Awaiting longitudinal data collection for forecasting.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; Created by Prishu Raj Singh</p>
+    </footer>
+
+    <script src="script.js?v=13"></script>
+</body>
+</html>
